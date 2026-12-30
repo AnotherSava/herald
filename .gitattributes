@@ -1,0 +1,2 @@
+# Marked by path because the publish script reads this exact name.
+config/publish.env filter=crypt diff=crypt merge=crypt text=auto eol=lf
