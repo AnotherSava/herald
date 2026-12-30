@@ -23,7 +23,9 @@ const MAX_BACKOFF_MS: i64 = 5 * 60 * 1000;
 /// How often a chat looks for what no request announces: an event running out, a hold ending, a
 /// sender gone silent.
 const IDLE_CHECK: Duration = Duration::from_secs(5);
-/// How often what is no longer needed is forgotten while no chat has anything to do.
+/// How often what is no longer needed is forgotten when no chat's loop does it, because none runs yet
+/// or every one is backing off. Any other loop does it on each step, at least every `IDLE_CHECK`
+/// when idle.
 const SWEEP_EVERY: Duration = Duration::from_secs(60);
 /// The length of the line a message that cannot be deleted is reduced to.
 const RESOLVED_LIMIT: usize = 200;
