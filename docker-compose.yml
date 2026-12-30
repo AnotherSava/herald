@@ -1,0 +1,42 @@
+# herald on a server it shares with other projects, behind a proxy it does not own. It publishes no
+# port: the only way in is deploy/herald.caddy, over the herald-edge network.
+name: herald
+
+services:
+  # Named after its container and never generically. Compose publishes the service name as a DNS alias on
+  # every network the service joins, and the proxy looks names up across all projects' networks at once.
+  herald-app:
+    container_name: herald-app
+    build: .
+    environment:
+      # Read from .env. Refused when missing: without it, nothing would notice herald stopping.
+      HERALD_HEARTBEAT_URL: ${HERALD_HEARTBEAT_URL:?set it in .env}
+      NO_COLOR: "1"
+    volumes:
+      # Holds the registered bots' tokens and the ids of the messages on screen. Not backed up on
+      # purpose: an old copy would bring back cleared notifications.
+      - data:/data
+    expose:
+      - "8080"
+    # herald stops when any part of it fails, so a restart is the whole recovery.
+    restart: unless-stopped
+    # Capped so that it cannot starve its neighbours.
+    cpus: "0.5"
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    networks:
+      - herald-edge
+
+volumes:
+  data:
+
+networks:
+  # Carries this container and the proxy, nothing else. The proxy's address check covers only requests
+  # that come through it, so another container on this network would bypass it. Created outside compose,
+  # so that no project's `down` can remove it. It is also herald's route out to Telegram.
+  herald-edge:
+    external: true

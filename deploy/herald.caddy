@@ -1,0 +1,18 @@
+# herald's whole ingress, installed into the shared proxy's configuration under this file's name.
+#
+# The name has a public DNS record, so that Let's Encrypt can check it over HTTP, and every request that
+# does not come from the tailnet is refused. It relies on the server keeping tailnet source addresses
+# (`tailscale set --snat-subnet-routes=false`). `remote_ip`, never `client_ip`: the proxy faces the
+# internet, so the connection's own address is the truth and X-Forwarded-For is whatever a client wrote.
+#
+# No `log` directive: requests carry tokens in their headers.
+herald.anothersava.com {
+	@offnet not remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48
+	respond @offnet 404
+
+	# By container name, which herald alone answers to. The retries hold a request through a restart.
+	reverse_proxy herald-app:8080 {
+		lb_try_duration 30s
+		lb_try_interval 1s
+	}
+}
