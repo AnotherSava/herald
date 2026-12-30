@@ -460,6 +460,28 @@ async fn an_unregistered_sender_leaves_nothing_behind() {
 }
 
 #[tokio::test]
+async fn a_restart_with_nothing_to_show_still_forgets_the_bot_token() {
+    let mut s = Setup::new().await;
+    s.show(note("k", "text"));
+    for name in ["bot", "other"] {
+        s.store.unregister(BOT, "7:first", name).unwrap();
+    }
+    // Drops the notification, and the process stops before the next clean-up.
+    assert!(s.store.next_action(s.chat.chat, true, s.now).unwrap().is_none());
+    s.restart();
+    assert!(s.store.bot_token(BOT).unwrap().is_some());
+    let running = tokio::spawn(s.delivery.clone().run());
+    for _ in 0..100 {
+        if s.store.bot_token(BOT).unwrap().is_none() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    running.abort();
+    assert!(s.store.bot_token(BOT).unwrap().is_none());
+}
+
+#[tokio::test]
 async fn an_unregistered_sender_whose_chat_is_lost_is_given_up() {
     let mut s = Setup::new().await;
     s.show(note("k", "text"));

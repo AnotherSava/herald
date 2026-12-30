@@ -23,6 +23,8 @@ const MAX_BACKOFF_MS: i64 = 5 * 60 * 1000;
 /// How often a chat looks for what no request announces: an event running out, a hold ending, a
 /// sender gone silent.
 const IDLE_CHECK: Duration = Duration::from_secs(5);
+/// How often what is no longer needed is forgotten while no chat has anything to do.
+const SWEEP_EVERY: Duration = Duration::from_secs(60);
 /// The length of the line a message that cannot be deleted is reduced to.
 const RESOLVED_LIMIT: usize = 200;
 
@@ -64,6 +66,8 @@ impl Delivery {
             let notified = self.changed.notified();
             tokio::pin!(notified);
             notified.as_mut().enable();
+            // Here as well as in every chat's step, since no chat runs after a restart with nothing to show.
+            self.store.sweep(now_ms()).map_err(|error| anyhow::anyhow!("{error:?}"))?;
             for chat in self.store.chats().map_err(|error| anyhow::anyhow!("{error:?}"))? {
                 if running.insert(chat) {
                     loops.spawn(Chat::new(chat, self.clone()).run());
@@ -71,6 +75,7 @@ impl Delivery {
             }
             tokio::select! {
                 () = notified => {}
+                () = tokio::time::sleep(SWEEP_EVERY) => {}
                 Some(ended) = loops.join_next() => anyhow::bail!("a delivery loop stopped: {ended:?}"),
             }
         }
