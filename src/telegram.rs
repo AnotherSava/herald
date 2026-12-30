@@ -6,7 +6,7 @@ use reqwest::multipart::{Form, Part};
 use serde_json::{Value, json};
 
 pub const API: &str = "https://api.telegram.org";
-/// Telegram's limit on a message's text, in UTF-16 code units.
+/// Telegram's limit on a message's text, in Unicode code points.
 pub const TEXT_LIMIT: usize = 4096;
 /// Telegram's limit on the photos of one album.
 pub const ALBUM_LIMIT: usize = 10;
@@ -189,20 +189,12 @@ fn message_id(message: &Value) -> Result<i64, CallError> {
     message["message_id"].as_i64().ok_or_else(|| CallError::MaybeDone { reason: "the answer holds no message id".to_owned() })
 }
 
-/// `text` cut to `limit` UTF-16 code units, ending in an ellipsis when something was cut.
+/// `text` cut to `limit` code points, ending in an ellipsis when something was cut.
 pub fn truncate(text: &str, limit: usize) -> String {
-    if text.encode_utf16().count() <= limit {
+    if text.chars().count() <= limit {
         return text.to_owned();
     }
-    let mut used = 1; // The ellipsis.
-    let kept: String = text
-        .chars()
-        .take_while(|c| {
-            used += c.len_utf16();
-            used <= limit
-        })
-        .collect();
-    kept + "…"
+    text.chars().take(limit - 1).chain(['…']).collect()
 }
 
 #[cfg(test)]
@@ -227,11 +219,10 @@ mod tests {
     }
 
     #[test]
-    fn truncation_counts_utf16_units() {
+    fn truncation_counts_code_points() {
         assert_eq!(truncate("abcd", 4), "abcd");
         assert_eq!(truncate("abcde", 4), "abc…");
-        // An emoji is two units, and is never cut in half.
-        assert_eq!(truncate("😀😀", 4), "😀😀");
-        assert_eq!(truncate("😀😀😀", 4), "😀…");
+        assert_eq!(truncate("😀😀😀😀", 4), "😀😀😀😀");
+        assert_eq!(truncate("😀😀😀😀😀", 4), "😀😀😀…");
     }
 }

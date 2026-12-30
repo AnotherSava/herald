@@ -554,7 +554,7 @@ fn parts(images: usize) -> usize {
 fn with_silence(text: String, silent_minutes: Option<i64>) -> String {
     let Some(minutes) = silent_minutes else { return text };
     let note = format!("\n\n⚠ May be out of date: its sender has been silent for over {minutes} min.");
-    truncate(&text, TEXT_LIMIT - note.encode_utf16().count()) + &note
+    truncate(&text, TEXT_LIMIT - note.chars().count()) + &note
 }
 
 fn heard(tx: &Transaction, sender: &str, now: i64) -> Result<(), StoreError> {

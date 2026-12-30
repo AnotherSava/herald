@@ -63,7 +63,7 @@ The body of a single notification:
 
 Only `text` is required.
 
-- **`text`** is shown as plain text. herald cuts it to Telegram's limit of 4,096 characters, in which most emoji count as two or more.
+- **`text`** is shown as plain text. herald cuts it to Telegram's limit of 4,096 characters, counted as Unicode code points.
 - **`occurrence`** decides whether the phone reacts. With the same value, changed text is edited in place, silently. With a new value the message is removed and sent again. Use something that identifies the event, such as the time it began, so that repeating a request never rings twice.
 - **`images`** are fixed for one occurrence. Upload them, 10 MB each at most, within an hour before naming them.
 - **`expires_in_seconds`** makes the notification an **event**, for something with no end to report. It removes itself that long after it was sent, 47 hours at most, because Telegram stops a bot from deleting a message after 48.
